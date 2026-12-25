@@ -334,6 +334,11 @@
     .btn-primary:hover { box-shadow: 0 8px 28px rgba(244,63,94,0.4); transform: translateY(-2px); }
     .btn-primary:active { transform: translateY(0) scale(0.97); box-shadow: 0 2px 8px rgba(244,63,94,0.2); }
     .btn-block { width: 100%; }
+    .btn-share {
+      margin-top: 10px; background: var(--bg-subtle); color: var(--text);
+      border: 1px solid var(--border-light);
+    }
+    .btn-share svg { width: 17px; height: 17px; flex-shrink: 0; }
     .share-btn {
       width: 30px; height: 30px; border-radius: 8px; cursor: pointer;
       background: var(--bg-subtle); border: 1px solid var(--border-light);
@@ -742,6 +747,10 @@
       <input type="text" id="roomInput" placeholder="Masukkan kode ruangan" autocomplete="off">
     </div>
     <button class="btn btn-primary btn-block" id="joinBtn">Mulai Permainan</button>
+    <button class="btn btn-share btn-block" id="loginShareBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+      <span id="loginShareText">Bagikan ke Teman</span>
+    </button>
     <div class="login-loading" id="loginLoading"><div class="spinner"></div><span id="loginLoadingText">Menghubungkan...</span></div>
   </div>
 
@@ -941,6 +950,7 @@
     }
 
     // ─── Constants ───
+    const SHARE_URL = 'https://moeisa2.github.io/Frisca/';
     const GRID = 15;
     const WIN = 6;
     const TOTAL_CELLS = GRID * GRID;
@@ -1018,7 +1028,7 @@
       forwardPreview: $('forwardPreview'), forwardComment: $('forwardComment'),
       forwardCancel: $('forwardCancel'), forwardSend: $('forwardSend'),
       nameInput: $('nameInput'), roomInput: $('roomInput'),
-      shareBtn: $('shareBtn'),
+      shareBtn: $('shareBtn'), loginShareBtn: $('loginShareBtn'), loginShareText: $('loginShareText'),
       gameTitle: $('gameTitle'), loginSub: $('loginSub'),
       nameLabel: $('nameLabel'), roomLabel: $('roomLabel'),
       loginLoadingText: $('loginLoadingText'), roomBadge: $('roomBadge'),
@@ -1084,7 +1094,10 @@
         errFull: 'Ruangan penuh!', errConn: 'Koneksi gagal: ',
         fwdPrefix: '📩 Diteruskan',
         leftMsg: 'telah keluar dari ruangan',
-        shareRoom: 'Salin kode ruangan', copied: '✓ Tersalin!',
+        shareRoom: 'Bagikan ke teman', shareGame: 'Bagikan ke Teman',
+        shareGameMsg: 'Ayo main Frisca bareng teman!',
+        shareInvite: 'Ayo main Frisca! Kode ruangan:',
+        copied: '✓ Tersalin!',
         musicOn: 'Matikan musik', musicOff: 'Putar musik'
       }
     };
@@ -1102,6 +1115,7 @@
       dom.roomInput && (dom.roomInput.placeholder = l.roomPH);
       dom.joinBtn && (dom.joinBtn.textContent = l.joinBtn);
       dom.shareBtn && (dom.shareBtn.title = l.shareRoom);
+      dom.loginShareText && (dom.loginShareText.textContent = l.shareGame);
       dom.loginLoadingText && (dom.loginLoadingText.textContent = l.loading);
       dom.roomBadge && (dom.roomBadge.childNodes[0].textContent = l.roomBadge + ' ');
       dom.p1Label && (dom.p1Label.textContent = l.p1);
@@ -1343,23 +1357,40 @@
         ? '<svg class="share-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>'
         : '<svg class="share-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
     }
-    function copyShareHref() {
-      if (!state.roomCode) return;
-      const code = state.roomCode;
-      const done = () => {
-        shareBtnIcon(true);
-        dom.shareBtn.classList.add('copied');
-        dom.shareBtn.title = t[currentLang].copied;
-        setTimeout(() => {
-          shareBtnIcon(false);
-          dom.shareBtn.classList.remove('copied');
-          dom.shareBtn.title = t[currentLang].shareRoom;
-        }, 1600);
+    function shareGame(withRoom) {
+      const code = withRoom ? state.roomCode : '';
+      const url = code ? SHARE_URL + '?room=' + encodeURIComponent(code) : SHARE_URL;
+      const shareText = code ? (t[currentLang].shareInvite + ' ' + code) : t[currentLang].shareGameMsg;
+      const copyText = shareText + '\n' + url;
+      const onCopied = () => {
+        if (withRoom) {
+          shareBtnIcon(true);
+          dom.shareBtn.classList.add('copied');
+          dom.shareBtn.title = t[currentLang].copied;
+          setTimeout(() => {
+            shareBtnIcon(false);
+            dom.shareBtn.classList.remove('copied');
+            dom.shareBtn.title = t[currentLang].shareRoom;
+          }, 1600);
+        } else {
+          dom.loginShareText.textContent = t[currentLang].copied;
+          setTimeout(() => { dom.loginShareText.textContent = t[currentLang].shareGame; }, 1600);
+        }
       };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(code).then(done).catch(() => { copyFallback(code); done(); });
+      if (navigator.share) {
+        navigator.share({ title: 'Frisca', text: shareText, url: url }).catch(err => {
+          if (err && err.name === 'AbortError') return;
+          copyShareText(copyText, onCopied);
+        });
       } else {
-        copyFallback(code);
+        copyShareText(copyText, onCopied);
+      }
+    }
+    function copyShareText(text, done) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => { copyFallback(text); done(); });
+      } else {
+        copyFallback(text);
         done();
       }
     }
@@ -1369,7 +1400,12 @@
       try { document.execCommand('copy'); } catch (_) {}
       document.body.removeChild(tmp);
     }
-    dom.shareBtn.onclick = copyShareHref;
+    dom.shareBtn.onclick = () => shareGame(true);
+    dom.loginShareBtn.onclick = () => shareGame(false);
+    try {
+      const roomParam = new URLSearchParams(window.location.search).get('room');
+      if (roomParam) dom.roomInput.value = roomParam.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 24);
+    } catch (_) {}
     function escapeHtml(str) { const d = document.createElement('div'); d.textContent = str; return d.innerHTML; }
     function errToast(msg) {
       const e = document.createElement('div');
