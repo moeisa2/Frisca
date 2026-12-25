@@ -466,7 +466,7 @@
     .skin-check { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: #fff; background: linear-gradient(135deg, var(--rose), var(--violet)); opacity: 0; transform: scale(0.6); transition: opacity 0.15s, transform 0.15s; }
     .skin-item.active .skin-check { opacity: 1; transform: scale(1); }
     /* ─── Share Apps Sheet ─── */
-    .share-overlay { position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,0.5); display: none; align-items: flex-end; justify-content: center; backdrop-filter: blur(6px); }
+    .share-overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; inset: 0; z-index: 9999; background: rgba(0,0,0,0.5); display: none; align-items: flex-end; justify-content: center; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
     .share-overlay.open { display: flex; }
     .share-sheet { background: var(--surface); border-radius: 20px 20px 0 0; width: 100%; max-width: 420px; padding: 8px 20px 28px; max-height: 88vh; overflow-y: auto; animation: slideUp 0.3s cubic-bezier(0.22,1,0.36,1); }
     .share-preview { display: flex; align-items: center; gap: 12px; padding: 12px; margin-bottom: 14px; border-radius: 14px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); }
